@@ -1,0 +1,59 @@
+.\" SPDX-License-Identifier: Apache-2.0 OR MIT
+.\" Written by hand: aipay reads its own arguments. rust/tests/man.rs
+.\" compares this page with the output of aipay --help.
+.TH AIPAY 1 2026-12-31 "aipay 0.0.2" "User Commands"
+.SH NAME
+aipay \- demo server that scores payments as fraud or not
+.SH SYNOPSIS
+.B aipay
+.RB [ \-h | \-V ]
+.SH DESCRIPTION
+.B aipay
+answers HTTP requests on
+.B 127.0.0.1:8080
+until you stop it with Ctrl+C.
+Only programs on the same computer can reach it.
+.PP
+.B GET /payment
+takes three parameters, and all are required:
+.B id
+(a whole number),
+.B amount
+(a number) and
+.B payment_info
+(a text).
+The answer is one line of a table: the payment, and whether it is fraud.
+An amount above 1000 is fraud; that is the whole test.
+A request with a parameter missing or wrong gets the HTTP status 400.
+.PP
+This is a demonstration.
+.B aipay
+moves no money and talks to no bank.
+It prints how long each answer took on the standard output.
+.PP
+It ignores arguments that are not in the list below.
+.SH OPTIONS
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print a short help text and stop.
+.TP
+\fB\-V\fR, \fB\-\-version\fR
+Print the version and stop.
+.SH EXIT STATUS
+.TP
+.B 0
+The server was stopped, or the help text or the version was printed.
+.TP
+.B 1
+The server could not start, for example because port 8080 is in use.
+.SH EXAMPLES
+Start the server, and score a payment from another terminal:
+.PP
+.EX
+$ aipay
+$ curl 'http://127.0.0.1:8080/payment?id=1&amount=12.5&payment_info=coffee'
+.EE
+.SH REPORTING BUGS
+Report a bug at <https://github.com/sebastienrousseau/ai\-pay/issues>.
+.SH SEE ALSO
+.BR curl (1)

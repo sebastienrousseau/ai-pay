@@ -1,10 +1,38 @@
 //! A demo payment endpoint: `GET /payment` scores a payment as fraud or
 //! not and returns a formatted result row.
+//!
+//! The manual page is `man/aipay.1`; `tests/man.rs` compares it with
+//! [`HELP`].
 
 // Import necessary crates and modules
 use actix_web::{get, web, App, HttpResponse, HttpServer, Responder};
 use serde::Deserialize;
 use std::time::Instant;
+
+/// What `aipay --help` prints.
+const HELP: &str = "\
+Demo server that scores payments as fraud or not
+
+Usage: aipay [OPTIONS]
+
+Options:
+  -h, --help     Print help
+  -V, --version  Print version
+
+It answers GET /payment on 127.0.0.1:8080 until you stop it with Ctrl+C.
+";
+
+/// What `aipay --version` prints.
+const VERSION: &str = concat!("aipay ", env!("CARGO_PKG_VERSION"), "\n");
+
+/// The text that `arg` asks for, if it is an option.
+fn option_text(arg: &str) -> Option<&'static str> {
+    match arg {
+        "-h" | "--help" => Some(HELP),
+        "-V" | "--version" => Some(VERSION),
+        _ => None,
+    }
+}
 
 /// Define a struct `PaymentParams` that represents the payment parameters
 /// This struct implements the `Deserialize` trait to allow for deserializing from JSON
@@ -112,6 +140,11 @@ fn predict_fraud(payment: &PaymentParams) -> bool {
 /// This function is marked with the `actix_web::main` attribute to indicate that it is the main entry point for the application
 #[actix_web::main]
 pub async fn main() -> std::io::Result<()> {
+    if let Some(text) = std::env::args().skip(1).find_map(|arg| option_text(&arg)) {
+        print!("{text}");
+        return Ok(());
+    }
+
     // Create an HTTP server and bind it to a specific address and port
     HttpServer::new(|| App::new().service(process_payment))
         .bind("127.0.0.1:8080")?
@@ -123,7 +156,14 @@ pub async fn main() -> std::io::Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::{predict_fraud, PaymentParams, PaymentResult};
+    use super::{option_text, predict_fraud, PaymentParams, PaymentResult};
+
+    #[test]
+    fn only_the_listed_options_have_a_text() {
+        assert_eq!(option_text("-h"), option_text("--help"));
+        assert_eq!(option_text("-V"), option_text("--version"));
+        assert!(option_text("--port").is_none());
+    }
 
     #[test]
     fn a_result_row_ends_with_one_newline() {
